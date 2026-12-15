@@ -1,0 +1,19 @@
+{
+  "name": "styleland-android",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Styleland Android uygulama kabuğu: Capacitor WebView, canlı https://styleland.com.tr sitesini açar.",
+  "scripts": {
+    "cap:sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/core": "8.6.3",
+    "@capacitor/geolocation": "8.2.6",
+    "@capacitor/status-bar": "8.0.4"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.3",
+    "typescript": "5.9.3"
+  }
+}

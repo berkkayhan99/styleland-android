@@ -1,0 +1,91 @@
+# Styleland – Google Play paketi (imzalı AAB). Yalnızca elle: Actions → "Android sürümü (AAB)" → Run workflow.
+# Uygulama canlı siteyi açtığı için site güncellemeleri bu paketi beklemez; yeni AAB yalnızca native değişiklikte gerekir.
+# Yükleme anahtarı deponun gizli ayarlarından gelir (docs/store/MAGAZA-YAYIN.md §1.3); değerler günlüğe yazılmaz.
+name: Android sürümü (AAB)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: "Sürüm kodu (her Play yüklemesinde bir artar)"
+        required: true
+        default: "1"
+      version_name:
+        description: "Sürüm adı"
+        required: true
+        default: "1.0.0"
+
+permissions:
+  contents: read
+
+jobs:
+  aab:
+    name: İmzalı AAB
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Bağımlılıklar
+        run: npm ci --ignore-scripts
+
+      - name: Capacitor → Android
+        run: npx cap sync android
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Yükleme anahtarı
+        env:
+          KS_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASS" ]; then
+            echo "::error::Yükleme anahtarı gizli ayarları eksik (MAGAZA-YAYIN.md §1.3)"; exit 1
+          fi
+          echo "$KS_B64" | base64 -d > android/styleland-upload.jks
+          {
+            echo "storeFile=styleland-upload.jks"
+            echo "storePassword=$KS_PASS"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASS"
+          } > android/keystore.properties
+
+      - name: AAB derle
+        working-directory: android
+        env:
+          VCODE: ${{ inputs.version_code }}
+          VNAME: ${{ inputs.version_name }}
+        run: |
+          [[ "$VCODE" =~ ^[0-9]{1,9}$ ]] || { echo "::error::Sürüm kodu yalnızca rakam"; exit 1; }
+          [[ "$VNAME" =~ ^[0-9]+(\.[0-9]+){0,3}$ ]] || { echo "::error::Sürüm adı 1.0.0 biçiminde olmalı"; exit 1; }
+          chmod +x gradlew
+          ./gradlew bundleRelease --no-daemon -q -PSTYLELAND_VERSION_CODE="$VCODE" -PSTYLELAND_VERSION_NAME="$VNAME"
+
+      - name: İmzayı doğrula
+        env:
+          VCODE: ${{ inputs.version_code }}
+          VNAME: ${{ inputs.version_name }}
+        run: |
+          jarsigner -verify android/app/build/outputs/bundle/release/app-release.aab | tail -n 1
+          cp android/app/build/outputs/bundle/release/app-release.aab "styleland-$VNAME-$VCODE.aab"
+
+      - name: Anahtar dosyalarını sil
+        if: always()
+        run: rm -f android/styleland-upload.jks android/keystore.properties
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: styleland-android-aab
+          path: styleland-*.aab
+          retention-days: 30
+          if-no-files-found: error
