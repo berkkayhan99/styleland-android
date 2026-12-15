@@ -8,9 +8,9 @@ on:
   workflow_dispatch:
     inputs:
       version_code:
-        description: "Sürüm kodu (her Play yüklemesinde bir artar)"
-        required: true
-        default: "1"
+        description: "Sürüm kodu (boş bırak: otomatik, her derlemede büyür)"
+        required: false
+        default: ""
       version_name:
         description: "Sürüm adı"
         required: true
@@ -49,10 +49,17 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      - name: Sürüm kodu
+        env:
+          VCODE_IN: ${{ inputs.version_code }}
+        run: |
+          # Boşsa 2020'den bu yana geçen dakika: her derlemede kendiliğinden büyür, Play'de çakışmaz (sınır 2.1 milyar).
+          if [[ -z "$VCODE_IN" ]]; then VCODE_IN=$(( ( $(date -u +%s) - 1577836800 ) / 60 )); fi
+          echo "VCODE=$VCODE_IN" >> "$GITHUB_ENV"
+
       - name: AAB derle
         working-directory: android
         env:
-          VCODE: ${{ inputs.version_code }}
           VNAME: ${{ inputs.version_name }}
         run: |
           [[ "$VCODE" =~ ^[0-9]{1,9}$ ]] || { echo "::error::Sürüm kodu yalnızca rakam"; exit 1; }
@@ -62,7 +69,6 @@ jobs:
 
       - name: Paketi "aab" dalına koy
         env:
-          VCODE: ${{ inputs.version_code }}
           VNAME: ${{ inputs.version_name }}
           SHA: ${{ github.sha }}
           REPO: ${{ github.repository }}
