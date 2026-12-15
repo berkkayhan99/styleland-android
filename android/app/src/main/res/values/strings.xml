@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">Styleland</string>
     <string name="title_activity_main">Styleland</string>
-    <string name="package_name">app.styleland.social</string>
+    <string name="package_name">com.styleland.app</string>
     <string name="custom_url_scheme">app.styleland.social</string>
 </resources>

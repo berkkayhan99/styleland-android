@@ -4,7 +4,7 @@ android {
     namespace = "app.styleland.social"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "app.styleland.social"
+        applicationId "com.styleland.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // mağaza sürümü: her yüklemede STYLELAND_VERSION_CODE artırılır (gradle.properties ya da -P)

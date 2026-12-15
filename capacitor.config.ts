@@ -15,7 +15,7 @@ const serverUrl = process.env.CAP_SERVER_URL ?? "https://styleland.com.tr";
 const insecure = serverUrl.startsWith("http://");
 
 const config: CapacitorConfig = {
-  appId: "app.styleland.social",
+  appId: "com.styleland.app",
   appName: "Styleland",
   webDir: "mobile-shell",
   server: {
