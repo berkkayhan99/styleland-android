@@ -10,55 +10,20 @@ public class MainActivity extends BridgeActivity {
     /** Custom Tabs'taki "Styleland sepetine ekle" düğmesi (StyleShopPlugin) — Intent verisi = o anki mağaza sayfası */
     public static final String ACTION_ADD_TO_CART = "app.styleland.social.ADD_TO_CART";
     /** Uygulama canlı siteyi yükler (capacitor.config.ts server.url); paylaşılan link ön izleme + onay ekranına gider */
-    private static final String SITE = "https://styleland.com.tr";
-    private static final String CART_URL = SITE + "/cart?text=";
-    /** Google girişi dönüşü (StyleAuthPlugin): app.styleland.social://oauth?t=<devir bileti> ya da ?e=<hata kodu> */
-    private static final String AUTH_SCHEME = "app.styleland.social";
-
-    /** Uygulamanın açtığı site (capacitor.config.ts server.url) */
-    static boolean isSiteHost(String host) {
-        return "styleland.com.tr".equals(host) || "www.styleland.com.tr".equals(host);
-    }
+    private static final String CART_URL = "https://styleland.com.tr/cart?text=";
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(StyleShopPlugin.class);
-        registerPlugin(StyleAuthPlugin.class);
         super.onCreate(savedInstanceState);
-        handleIntent(getIntent());
+        handleShared(getIntent());
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        handleIntent(intent);
-    }
-
-    private void handleIntent(Intent intent) {
-        if (!handleAuthReturn(intent)) handleShared(intent);
-    }
-
-    /**
-     * Custom Tabs'taki Google girişinden dönüş. Bilet yalnızca biçim denetiminden geçirilip WebView'deki
-     * /auth/uygulama sayfasına (# kısmında, sunucuya gitmez) verilir; oturumu o sayfa, WebView'in sakladığı
-     * doğrulayıcıyla açar. Doğrulayıcı olmadan bilet işe yaramaz.
-     */
-    private boolean handleAuthReturn(Intent intent) {
-        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) return false;
-        Uri data = intent.getData();
-        if (data == null || !AUTH_SCHEME.equals(data.getScheme()) || !"oauth".equals(data.getHost())) return false;
-        intent.setAction(null);
-        String t = data.getQueryParameter("t");
-        String e = data.getQueryParameter("e");
-        String frag;
-        if (t != null && t.matches("[A-Za-z0-9_.-]{20,4000}")) frag = "t=" + t;
-        else if (e != null && e.matches("[a-z_]{1,30}")) frag = "e=" + e;
-        else frag = "e=state";
-        final String target = SITE + "/auth/uygulama#" + frag;
-        if (getBridge() == null || getBridge().getWebView() == null) return true;
-        getBridge().getWebView().post(() -> getBridge().getWebView().loadUrl(target));
-        return true;
+        handleShared(intent);
     }
 
     /**
@@ -67,6 +32,27 @@ public class MainActivity extends BridgeActivity {
      */
     private void handleShared(Intent intent) {
         if (intent == null || intent.getAction() == null) return;
+        if (Intent.ACTION_VIEW.equals(intent.getAction())) {
+            Uri uri = intent.getData();
+            if (uri == null || !"app.styleland.social".equals(uri.getScheme())
+                || !"oauth".equals(uri.getAuthority()) || !"/google".equals(uri.getPath())
+                || uri.toString().length() > 8192) return;
+            String state = uri.getQueryParameter("state");
+            String code = uri.getQueryParameter("code");
+            if (state == null || !state.matches("android[.][A-Za-z0-9_-]{43}")
+                || code == null || code.isEmpty() || code.length() > 2048) return;
+            intent.setData(null);
+            intent.setAction(null);
+            // Only the original WebView has the signed state cookie and PKCE verifier.
+            final String target = Uri.parse("https://styleland.com.tr/api/auth/oauth/google/callback")
+                .buildUpon().appendQueryParameter("resume", "android")
+                .appendQueryParameter("state", state).appendQueryParameter("code", code).build().toString();
+            if (getBridge() != null && getBridge().getWebView() != null) {
+                android.webkit.WebView web = getBridge().getWebView();
+                web.post(() -> web.loadUrl(target));
+            }
+            return;
+        }
         String link = null;
         if (ACTION_ADD_TO_CART.equals(intent.getAction())) link = intent.getDataString();
         else if (Intent.ACTION_SEND.equals(intent.getAction()) && "text/plain".equals(intent.getType())) link = intent.getStringExtra(Intent.EXTRA_TEXT);

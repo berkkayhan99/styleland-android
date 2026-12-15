@@ -22,7 +22,8 @@ const config: CapacitorConfig = {
     url: serverUrl,
     cleartext: insecure,
     errorPath: "index.html",
-    allowNavigation: ["*.supabase.co", "api.open-meteo.com", "geocoding-api.open-meteo.com", "images.unsplash.com"],
+    // Keep third-party pages outside the native bridge. API and image requests still work.
+    allowNavigation: [],
   },
   // WebView arkası: marka kremi (#F9F5F0) — sayfa yüklenirken siyah flaş olmasın
   ios: {
@@ -31,6 +32,7 @@ const config: CapacitorConfig = {
     preferredContentMode: "mobile",
   },
   android: {
+    appendUserAgent: "StylelandAndroid/1.0.2",
     backgroundColor: "#F9F5F0",
     allowMixedContent: insecure,
   },
