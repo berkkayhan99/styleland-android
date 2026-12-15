@@ -1,6 +1,7 @@
-# Styleland – Google Play paketi (imzalı AAB). Yalnızca elle: Actions → "Android sürümü (AAB)" → Run workflow.
+# Styleland – Google Play paketi (AAB). Yalnızca elle: Actions → "Android sürümü (AAB)" → Run workflow.
 # Uygulama canlı siteyi açtığı için site güncellemeleri bu paketi beklemez; yeni AAB yalnızca native değişiklikte gerekir.
-# Yükleme anahtarı deponun gizli ayarlarından gelir (docs/store/MAGAZA-YAYIN.md §1.3); değerler günlüğe yazılmaz.
+# Paket burada imzasız derlenir ve "aab" dalına konur. Play yükleme anahtarıyla imzalama bu deponun dışında yapılır,
+# anahtar ve şifresi bu depoya hiç girmez.
 name: Android sürümü (AAB)
 
 on:
@@ -18,11 +19,17 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: aab
+  cancel-in-progress: false
+
 jobs:
   aab:
-    name: İmzalı AAB
+    name: İmzasız AAB
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -42,24 +49,6 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Yükleme anahtarı
-        env:
-          KS_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_B64 }}
-          KS_PASS: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
-          KEY_PASS: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
-        run: |
-          if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASS" ]; then
-            echo "::error::Yükleme anahtarı gizli ayarları eksik (MAGAZA-YAYIN.md §1.3)"; exit 1
-          fi
-          echo "$KS_B64" | base64 -d > android/styleland-upload.jks
-          {
-            echo "storeFile=styleland-upload.jks"
-            echo "storePassword=$KS_PASS"
-            echo "keyAlias=$KEY_ALIAS"
-            echo "keyPassword=$KEY_PASS"
-          } > android/keystore.properties
-
       - name: AAB derle
         working-directory: android
         env:
@@ -71,21 +60,23 @@ jobs:
           chmod +x gradlew
           ./gradlew bundleRelease --no-daemon -q -PSTYLELAND_VERSION_CODE="$VCODE" -PSTYLELAND_VERSION_NAME="$VNAME"
 
-      - name: İmzayı doğrula
+      - name: Paketi "aab" dalına koy
         env:
           VCODE: ${{ inputs.version_code }}
           VNAME: ${{ inputs.version_name }}
+          SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          jarsigner -verify android/app/build/outputs/bundle/release/app-release.aab | tail -n 1
-          cp android/app/build/outputs/bundle/release/app-release.aab "styleland-$VNAME-$VCODE.aab"
-
-      - name: Anahtar dosyalarını sil
-        if: always()
-        run: rm -f android/styleland-upload.jks android/keystore.properties
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: styleland-android-aab
-          path: styleland-*.aab
-          retention-days: 30
-          if-no-files-found: error
+          out="$RUNNER_TEMP/aab"
+          mkdir -p "$out"
+          cp android/app/build/outputs/bundle/release/app-release.aab "$out/styleland-$VNAME-$VCODE-unsigned.aab"
+          cd "$out"
+          sha256sum *.aab > SHA256SUMS
+          printf 'kaynak=%s\nsurum_kodu=%s\nsurum_adi=%s\n' "$SHA" "$VCODE" "$VNAME" > BUILD-INFO.txt
+          git init -q -b aab
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "İmzasız AAB $VNAME ($VCODE), kaynak $SHA"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" aab

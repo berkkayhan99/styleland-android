@@ -6,4 +6,4 @@ Sitenin kendisi bu depoda değildir.
 
 ## İmzalı paket (AAB)
 
-Actions → "Android sürümü (AAB)" → Run workflow. Her Play yüklemesinde sürüm kodunu bir artır. Yükleme anahtarı deponun gizli ayarlarından gelir; dosyası ve şifresi depoda tutulmaz.
+Actions → "Android sürümü (AAB)" → Run workflow. Her Play yüklemesinde sürüm kodunu bir artır. Paket imzasız derlenip "aab" dalına konur; Play yükleme anahtarıyla imzalama depo dışında yapılır, anahtar bu depoya girmez.
