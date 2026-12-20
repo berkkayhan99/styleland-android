@@ -53,6 +53,8 @@ dependencies {
     // ortak sepet: uygulama içi mağaza tarayıcısı (Chrome Custom Tabs + "Styleland sepetine ekle" düğmesi)
     implementation "androidx.browser:browser:1.8.0"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    // aşağı çekip yenileme
+    implementation "androidx.swiperefreshlayout:swiperefreshlayout:1.1.0"
     implementation project(':capacitor-android')
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"

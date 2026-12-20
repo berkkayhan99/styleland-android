@@ -4,4 +4,10 @@
     <string name="title_activity_main">Styleland</string>
     <string name="package_name">com.styleland.app</string>
     <string name="custom_url_scheme">app.styleland.social</string>
+    <string name="shortcut_finder_short">Muadil bul</string>
+    <string name="shortcut_finder_long">Muadil bul</string>
+    <string name="shortcut_wardrobe_short">Dolabım</string>
+    <string name="shortcut_wardrobe_long">Dolabım</string>
+    <string name="shortcut_cart_short">Sepet</string>
+    <string name="shortcut_cart_long">Sepetim</string>
 </resources>

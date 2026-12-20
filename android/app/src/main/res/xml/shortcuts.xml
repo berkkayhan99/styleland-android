@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Uygulama simgesine basılı tutunca çıkan kısayollar. MainActivity yalnızca bu üç sayfayı açar. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="muadil" android:enabled="true" android:icon="@drawable/ic_shortcut_finder"
+        android:shortcutShortLabel="@string/shortcut_finder_short" android:shortcutLongLabel="@string/shortcut_finder_long">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.styleland.app"
+            android:targetClass="app.styleland.social.MainActivity" android:data="https://styleland.com.tr/finder" />
+    </shortcut>
+    <shortcut android:shortcutId="dolabim" android:enabled="true" android:icon="@drawable/ic_shortcut_wardrobe"
+        android:shortcutShortLabel="@string/shortcut_wardrobe_short" android:shortcutLongLabel="@string/shortcut_wardrobe_long">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.styleland.app"
+            android:targetClass="app.styleland.social.MainActivity" android:data="https://styleland.com.tr/wardrobe" />
+    </shortcut>
+    <shortcut android:shortcutId="sepet" android:enabled="true" android:icon="@drawable/ic_shortcut_cart"
+        android:shortcutShortLabel="@string/shortcut_cart_short" android:shortcutLongLabel="@string/shortcut_cart_long">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.styleland.app"
+            android:targetClass="app.styleland.social.MainActivity" android:data="https://styleland.com.tr/cart" />
+    </shortcut>
+</shortcuts>
