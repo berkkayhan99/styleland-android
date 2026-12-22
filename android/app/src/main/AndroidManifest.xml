@@ -50,6 +50,11 @@
             </intent-filter>
         </service>
 
+        <!-- Gelen arama bildirimindeki "Reddet" (uygulamayı açmadan) -->
+        <receiver
+            android:name=".CallActionReceiver"
+            android:exported="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -82,4 +87,7 @@
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <!-- Gelen arama telefon kilitliyken tam ekran (Android 14+'ta kullanıcı ayarına bağlı); görüşmede kulağa yaklaşınca ekran kapanır -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 </manifest>
