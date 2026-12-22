@@ -13,6 +13,7 @@ import android.os.Build;
 
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
+import androidx.core.app.Person;
 
 import org.json.JSONObject;
 import org.unifiedpush.android.connector.FailedReason;
@@ -25,7 +26,8 @@ import java.nio.charset.StandardCharsets;
 
 /**
  * Bildirimi telefonda gösterir. Android bu servisi uygulama kapalıyken de uyandırır. Yük sunucuda bu cihaz için
- * şifrelenir, burada açılır: { title, body, url, tag, kind } (src/lib/server/push.ts).
+ * şifrelenir, burada açılır: { title, body, url, tag, kind, caller } (src/lib/server/push.ts).
+ * Gelen sesli arama telefon araması gibi görünür: arayanın adı, Reddet / Cevapla düğmeleri, kilitliyken tam ekran.
  */
 public class StylePushService extends PushService {
     static final String CHANNEL_GENERAL = "genel";
@@ -90,6 +92,7 @@ public class StylePushService extends PushService {
             .putExtra(MainActivity.EXTRA_PATH, url)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent tap = PendingIntent.getActivity(this, tag.hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        if (call && tag.startsWith("call-") && showIncomingCall(nm, d, tag, url, tap)) return;
         NotificationCompat.Builder b = new NotificationCompat.Builder(this, call ? CHANNEL_CALLS : CHANNEL_GENERAL)
             .setSmallIcon(R.drawable.ic_stat_styleland)
             .setColor(0xFF6E1F2E)
@@ -105,5 +108,66 @@ public class StylePushService extends PushService {
         Notification n = b.build();
         if (call) n.flags |= Notification.FLAG_INSISTENT; // yanıtlanana ya da süre bitene dek çalar
         nm.notify(tag, 1, n);
+    }
+
+    /**
+     * Telefon araması gibi gelen arama: CallStyle (arayanın adı, kırmızı Reddet, yeşil Cevapla), kilitliyken tam ekran.
+     * Cevapla uygulamayı açar ve aramayı yanıtlar (?yanit=ac → src/lib/call-client.ts); Reddet uygulamayı açmadan
+     * reddeder (CallActionReceiver). Android bu biçimi kabul etmezse false döner, düz arama bildirimi gösterilir.
+     */
+    @SuppressLint("MissingPermission")
+    private boolean showIncomingCall(NotificationManagerCompat nm, JSONObject d, String tag, String url, PendingIntent tap) {
+        String id = tag.substring(5);
+        if (!id.matches("[0-9a-fA-F-]{36}")) return false;
+        try {
+            String name = d.optString("caller", "").trim();
+            if (name.isEmpty()) {
+                String body = d.optString("body", "");
+                int sp = body.indexOf(' ');
+                name = sp > 0 ? body.substring(0, sp) : "Styleland";
+            }
+            if (name.length() > 60) name = name.substring(0, 60);
+            int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+            String sep = url.contains("?") ? "&" : "?";
+            Intent answer = new Intent(this, MainActivity.class)
+                .setAction(MainActivity.ACTION_OPEN_PUSH)
+                .putExtra(MainActivity.EXTRA_PATH, url + sep + "yanit=ac")
+                .putExtra(MainActivity.EXTRA_CALL, true)
+                .putExtra(MainActivity.EXTRA_CANCEL_TAG, tag)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            Intent full = new Intent(this, MainActivity.class)
+                .setAction(MainActivity.ACTION_OPEN_PUSH)
+                .putExtra(MainActivity.EXTRA_PATH, url)
+                .putExtra(MainActivity.EXTRA_CALL, true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            Intent decline = new Intent(this, CallActionReceiver.class)
+                .setAction(CallActionReceiver.ACTION_DECLINE)
+                .putExtra(CallActionReceiver.EXTRA_ID, id);
+            PendingIntent answerPi = PendingIntent.getActivity(this, tag.hashCode() + 1, answer, flags);
+            PendingIntent fullPi = PendingIntent.getActivity(this, tag.hashCode() + 2, full, flags);
+            PendingIntent declinePi = PendingIntent.getBroadcast(this, tag.hashCode() + 3, decline, flags);
+            Person caller = new Person.Builder().setName(name).setImportant(true).build();
+            NotificationCompat.Builder b = new NotificationCompat.Builder(this, CHANNEL_CALLS)
+                .setSmallIcon(R.drawable.ic_stat_styleland)
+                .setColor(0xFF6E1F2E)
+                .setContentTitle(name)
+                .setContentText("Styleland sesli arama")
+                .setStyle(NotificationCompat.CallStyle.forIncomingCall(caller, declinePi, answerPi))
+                .setContentIntent(tap)
+                .setFullScreenIntent(fullPi, true)
+                .setOngoing(true)
+                .setAutoCancel(false)
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setCategory(NotificationCompat.CATEGORY_CALL)
+                .setVibrate(RING)
+                .setTimeoutAfter(45_000);
+            Notification n = b.build();
+            n.flags |= Notification.FLAG_INSISTENT;
+            nm.notify(tag, 1, n);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
     }
 }

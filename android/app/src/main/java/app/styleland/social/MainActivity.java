@@ -2,10 +2,13 @@ package app.styleland.social;
 
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.webkit.WebView;
 
+import androidx.core.app.NotificationManagerCompat;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.getcapacitor.BridgeActivity;
@@ -26,6 +29,10 @@ public class MainActivity extends BridgeActivity {
     /** Bildirime dokunuldu (StylePushService) — EXTRA_PATH = açılacak site içi yol */
     static final String ACTION_OPEN_PUSH = "app.styleland.social.OPEN_PUSH";
     static final String EXTRA_PATH = "path";
+    /** Gelen arama bildiriminden açıldı: arama ekranı kilit ekranının üstünde görünür (görüşme bitince kalkar) */
+    static final String EXTRA_CALL = "call";
+    /** Açılınca kaldırılacak bildirim (Cevapla düğmesi) */
+    static final String EXTRA_CANCEL_TAG = "cancelTag";
     private static WeakReference<MainActivity> current = new WeakReference<>(null);
     private static volatile boolean visible;
 
@@ -40,6 +47,28 @@ public class MainActivity extends BridgeActivity {
         a.runOnUiThread(() -> {
             if (a.getBridge() != null) a.getBridge().triggerWindowJSEvent("styleland:refresh");
         });
+    }
+
+    /** Kilit ekranının üstünde gösterme (yalnız arama sırasında açık; StyleCallPlugin.stop kapatır). */
+    static void showOverLockScreen(boolean on) {
+        MainActivity a = current.get();
+        if (a == null) return;
+        a.runOnUiThread(() -> a.applyOverLockScreen(on));
+    }
+
+    private void applyOverLockScreen(boolean on) {
+        if (Build.VERSION.SDK_INT >= 27) {
+            setShowWhenLocked(on);
+            setTurnScreenOn(on);
+        } else if (on) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+        } else {
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+        }
+        // görüşme başlamadıysa (cevaplanmadı, sayfa açılamadı) çalma süresi bitince kilit ekranı geri gelir
+        if (on) getWindow().getDecorView().postDelayed(() -> {
+            if (!StyleCallPlugin.inCall) applyOverLockScreen(false);
+        }, 60_000);
     }
 
     @Override
@@ -82,7 +111,10 @@ public class MainActivity extends BridgeActivity {
         // uygulama kapalıyken bildirim
         registerPlugin(StylePushPlugin.class);
         registerPlugin(PullRefreshPlugin.class);
+        // sesli arama: ahize / hoparlör, gelen arama bildirimini kaldırma
+        registerPlugin(StyleCallPlugin.class);
         super.onCreate(savedInstanceState);
+        current = new WeakReference<>(this);
         setupPullToRefresh();
         handleShared(getIntent());
     }
@@ -136,6 +168,9 @@ public class MainActivity extends BridgeActivity {
         if (ACTION_OPEN_PUSH.equals(intent.getAction())) {
             String path = intent.getStringExtra(EXTRA_PATH);
             intent.setAction(null);
+            String cancelTag = intent.getStringExtra(EXTRA_CANCEL_TAG);
+            if (cancelTag != null && cancelTag.startsWith("call-")) NotificationManagerCompat.from(this).cancel(cancelTag, 1);
+            if (intent.getBooleanExtra(EXTRA_CALL, false)) applyOverLockScreen(true);
             if (path == null || !path.startsWith("/") || path.startsWith("//") || path.contains("\\") || path.length() > 1000) return;
             if (getBridge() == null || getBridge().getWebView() == null) return;
             getBridge().getWebView().post(() -> getBridge().getWebView().loadUrl("https://styleland.com.tr" + path));
