@@ -53,7 +53,7 @@ dependencies {
     // ortak sepet: uygulama içi mağaza tarayıcısı (Chrome Custom Tabs + "Styleland sepetine ekle" düğmesi)
     implementation "androidx.browser:browser:1.8.0"
     // Styleland Plus aboneliği (StyleStorePlugin.java)
-    implementation "com.android.billingclient:billing:7.1.1"
+    implementation "com.android.billingclient:billing:8.0.0"
     // uygulama kapalıyken bildirim: sitenin Web Push anahtarıyla Google hattı, Firebase projesi gerekmez (StylePushPlugin)
     implementation "org.unifiedpush.android:connector:3.3.6"
     implementation "org.unifiedpush.android:embedded-fcm-distributor:3.1.0"

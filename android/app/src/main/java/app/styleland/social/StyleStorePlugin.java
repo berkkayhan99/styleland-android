@@ -71,9 +71,10 @@ public class StyleStorePlugin extends Plugin implements PurchasesUpdatedListener
             call.reject("ürün yok");
             return;
         }
-        client.queryProductDetailsAsync(QueryProductDetailsParams.newBuilder().setProductList(products).build(), (r, list) -> {
-            if (r.getResponseCode() != BillingClient.BillingResponseCode.OK) call.reject("Abonelik bilgisi Google Play'den alınamadı.");
-            else cb.done(list);
+        client.queryProductDetailsAsync(QueryProductDetailsParams.newBuilder().setProductList(products).build(), (r, result) -> {
+            // Billing 8: sonuç QueryProductDetailsResult (bulunanlar + bulunamayanlar)
+            if (r.getResponseCode() != BillingClient.BillingResponseCode.OK || result == null) call.reject("Abonelik bilgisi Google Play'den alınamadı.");
+            else cb.done(result.getProductDetailsList());
         });
     }
 
