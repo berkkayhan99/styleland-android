@@ -76,6 +76,8 @@ public class StylePushService extends PushService {
             return;
         }
         boolean call = "call".equals(d.optString("kind"));
+        // arayan vazgeçti / süre doldu ("cevapsız arama" aynı etiketle gelir): çalan ekran kapanır
+        if (!call && d.optString("tag", "").startsWith("call-")) IncomingCallActivity.close(d.optString("tag").substring(5));
         // uygulama ekrandayken arama ekranı zaten çalar; sayaçlar tazelenir
         MainActivity.refreshIfOpen();
         if (call && MainActivity.isVisible()) return;
@@ -110,6 +112,16 @@ public class StylePushService extends PushService {
         nm.notify(tag, 1, n);
     }
 
+    /** Cevapla: uygulama kilit ekranının üstünde açılır ve arama yanıtlanır (?yanit=ac → src/lib/call-client.ts). */
+    static Intent answerIntent(Context c, String tag, String url) {
+        return new Intent(c, MainActivity.class)
+            .setAction(MainActivity.ACTION_OPEN_PUSH)
+            .putExtra(MainActivity.EXTRA_PATH, url + (url.contains("?") ? "&" : "?") + "yanit=ac")
+            .putExtra(MainActivity.EXTRA_CALL, true)
+            .putExtra(MainActivity.EXTRA_CANCEL_TAG, tag)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+    }
+
     /**
      * Telefon araması gibi gelen arama: CallStyle (arayanın adı, kırmızı Reddet, yeşil Cevapla), kilitliyken tam ekran.
      * Cevapla uygulamayı açar ve aramayı yanıtlar (?yanit=ac → src/lib/call-client.ts); Reddet uygulamayı açmadan
@@ -128,18 +140,9 @@ public class StylePushService extends PushService {
             }
             if (name.length() > 60) name = name.substring(0, 60);
             int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
-            String sep = url.contains("?") ? "&" : "?";
-            Intent answer = new Intent(this, MainActivity.class)
-                .setAction(MainActivity.ACTION_OPEN_PUSH)
-                .putExtra(MainActivity.EXTRA_PATH, url + sep + "yanit=ac")
-                .putExtra(MainActivity.EXTRA_CALL, true)
-                .putExtra(MainActivity.EXTRA_CANCEL_TAG, tag)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-            Intent full = new Intent(this, MainActivity.class)
-                .setAction(MainActivity.ACTION_OPEN_PUSH)
-                .putExtra(MainActivity.EXTRA_PATH, url)
-                .putExtra(MainActivity.EXTRA_CALL, true)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            Intent answer = answerIntent(this, tag, url);
+            // sayfanın yüklenmesi beklenmez: arama ekranı hemen açılır (IncomingCallActivity)
+            Intent full = IncomingCallActivity.intent(this, id, name, url, System.currentTimeMillis() + 45_000);
             Intent decline = new Intent(this, CallActionReceiver.class)
                 .setAction(CallActionReceiver.ACTION_DECLINE)
                 .putExtra(CallActionReceiver.EXTRA_ID, id);
@@ -153,7 +156,7 @@ public class StylePushService extends PushService {
                 .setContentTitle(name)
                 .setContentText("Styleland sesli arama")
                 .setStyle(NotificationCompat.CallStyle.forIncomingCall(caller, declinePi, answerPi))
-                .setContentIntent(tap)
+                .setContentIntent(fullPi)
                 .setFullScreenIntent(fullPi, true)
                 .setOngoing(true)
                 .setAutoCancel(false)

@@ -41,6 +41,18 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
 
+        <!-- Gelen arama ekranı: telefon kilitliyken tam ekran (Reddet / Cevapla) -->
+        <activity
+            android:name=".IncomingCallActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:screenOrientation="portrait"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:theme="@style/AppTheme.NoActionBar"
+            android:turnScreenOn="true" />
+
         <!-- Uygulama kapalıyken gelen bildirim (StylePushService) -->
         <service
             android:name=".StylePushService"

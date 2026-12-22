@@ -1,10 +1,14 @@
 package app.styleland.social;
 
 import android.Manifest;
+import android.app.NotificationManager;
 import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Settings;
 
 import androidx.core.app.NotificationManagerCompat;
 
@@ -35,7 +39,28 @@ public class StylePushPlugin extends Plugin {
     public void status(PluginCall call) {
         JSObject r = new JSObject();
         r.put("permission", permission());
+        r.put("fullScreen", canFullScreen());
         call.resolve(r);
+    }
+
+    /** Android 14+: gelen aramanın kilit ekranında tam ekran açılması kullanıcı iznine bağlıdır. */
+    private boolean canFullScreen() {
+        if (Build.VERSION.SDK_INT < 34) return true;
+        NotificationManager m = getContext().getSystemService(NotificationManager.class);
+        return m == null || m.canUseFullScreenIntent();
+    }
+
+    /** Telefonun "tam ekran bildirimler" iznini açar (kullanıcı kendisi verir). */
+    @PluginMethod
+    public void openFullScreen(PluginCall call) {
+        try {
+            if (Build.VERSION.SDK_INT >= 34) {
+                getActivity().startActivity(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + getContext().getPackageName())));
+            }
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Ayar açılamadı");
+        }
     }
 
     @PluginMethod

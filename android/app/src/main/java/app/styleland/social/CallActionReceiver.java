@@ -29,6 +29,7 @@ public class CallActionReceiver extends BroadcastReceiver {
         final String id = intent.getStringExtra(EXTRA_ID);
         if (id == null || !ID.matcher(id).matches()) return;
         NotificationManagerCompat.from(context).cancel("call-" + id, 1);
+        IncomingCallActivity.close(id);
         final PendingResult pending = goAsync();
         new Thread(() -> {
             HttpURLConnection c = null;

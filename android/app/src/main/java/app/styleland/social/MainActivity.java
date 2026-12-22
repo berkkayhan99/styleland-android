@@ -169,7 +169,10 @@ public class MainActivity extends BridgeActivity {
             String path = intent.getStringExtra(EXTRA_PATH);
             intent.setAction(null);
             String cancelTag = intent.getStringExtra(EXTRA_CANCEL_TAG);
-            if (cancelTag != null && cancelTag.startsWith("call-")) NotificationManagerCompat.from(this).cancel(cancelTag, 1);
+            if (cancelTag != null && cancelTag.startsWith("call-")) {
+                NotificationManagerCompat.from(this).cancel(cancelTag, 1);
+                IncomingCallActivity.close(cancelTag.substring(5));
+            }
             if (intent.getBooleanExtra(EXTRA_CALL, false)) applyOverLockScreen(true);
             if (path == null || !path.startsWith("/") || path.startsWith("//") || path.contains("\\") || path.length() > 1000) return;
             if (getBridge() == null || getBridge().getWebView() == null) return;

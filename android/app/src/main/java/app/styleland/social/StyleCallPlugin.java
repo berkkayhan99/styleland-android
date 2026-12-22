@@ -78,7 +78,10 @@ public class StyleCallPlugin extends Plugin {
     @PluginMethod
     public void dismiss(PluginCall call) {
         String id = call.getString("id", "");
-        if (id != null && ID.matcher(id).matches()) NotificationManagerCompat.from(getContext()).cancel("call-" + id, 1);
+        if (id != null && ID.matcher(id).matches()) {
+            NotificationManagerCompat.from(getContext()).cancel("call-" + id, 1);
+            IncomingCallActivity.close(id);
+        }
         call.resolve();
     }
 

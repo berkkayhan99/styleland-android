@@ -6,6 +6,9 @@
     <string name="custom_url_scheme">app.styleland.social</string>
     <string name="push_channel_general">Bildirimler</string>
     <string name="push_channel_calls">Sesli aramalar</string>
+    <string name="call_incoming">Styleland sesli arama</string>
+    <string name="call_answer">Cevapla</string>
+    <string name="call_decline">Reddet</string>
     <string name="shortcut_finder_short">Muadil bul</string>
     <string name="shortcut_finder_long">Muadil bul</string>
     <string name="shortcut_wardrobe_short">Dolabım</string>
