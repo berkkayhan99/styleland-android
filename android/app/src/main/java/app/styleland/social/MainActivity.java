@@ -11,6 +11,7 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.WebViewListener;
 
+import java.lang.ref.WeakReference;
 import java.util.Arrays;
 import java.util.List;
 
@@ -21,6 +22,38 @@ public class MainActivity extends BridgeActivity {
     private static final String CART_URL = "https://styleland.com.tr/cart?text=";
     /** Ana ekran kısayolları (res/xml/shortcuts.xml) yalnızca bu sayfaları açabilir */
     private static final List<String> SHORTCUT_PATHS = Arrays.asList("/finder", "/wardrobe", "/cart");
+
+    /** Bildirime dokunuldu (StylePushService) — EXTRA_PATH = açılacak site içi yol */
+    static final String ACTION_OPEN_PUSH = "app.styleland.social.OPEN_PUSH";
+    static final String EXTRA_PATH = "path";
+    private static WeakReference<MainActivity> current = new WeakReference<>(null);
+    private static volatile boolean visible;
+
+    static boolean isVisible() {
+        return visible;
+    }
+
+    /** Uygulama açıksa sayfadaki okunmamış sayaçları hemen tazelenir. */
+    static void refreshIfOpen() {
+        MainActivity a = current.get();
+        if (a == null || !visible) return;
+        a.runOnUiThread(() -> {
+            if (a.getBridge() != null) a.getBridge().triggerWindowJSEvent("styleland:refresh");
+        });
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        current = new WeakReference<>(this);
+        visible = true;
+    }
+
+    @Override
+    public void onPause() {
+        visible = false;
+        super.onPause();
+    }
 
     /**
      * Sayfaya her yüklemede eklenen küçük betik: dokunulan yerde yukarı kaydırılmış bir iç liste, açık bir pencere,
@@ -42,6 +75,12 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(StyleShopPlugin.class);
+        // görseli galeriye kaydet (Üzerimde Dene → İndir; WebView data:/blob: indirmeyi desteklemez)
+        registerPlugin(StyleSavePlugin.class);
+        // Styleland Plus aboneliği — Google Play Billing
+        registerPlugin(StyleStorePlugin.class);
+        // uygulama kapalıyken bildirim
+        registerPlugin(StylePushPlugin.class);
         registerPlugin(PullRefreshPlugin.class);
         super.onCreate(savedInstanceState);
         setupPullToRefresh();
@@ -92,6 +131,14 @@ public class MainActivity extends BridgeActivity {
                 android.webkit.WebView web = getBridge().getWebView();
                 web.post(() -> web.loadUrl(target));
             }
+            return;
+        }
+        if (ACTION_OPEN_PUSH.equals(intent.getAction())) {
+            String path = intent.getStringExtra(EXTRA_PATH);
+            intent.setAction(null);
+            if (path == null || !path.startsWith("/") || path.startsWith("//") || path.contains("\\") || path.length() > 1000) return;
+            if (getBridge() == null || getBridge().getWebView() == null) return;
+            getBridge().getWebView().post(() -> getBridge().getWebView().loadUrl("https://styleland.com.tr" + path));
             return;
         }
         String link = null;
