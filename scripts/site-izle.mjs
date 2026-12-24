@@ -5,6 +5,9 @@
  * Bu depo ve kayıtları HERKESE AÇIK: yalnızca "açık mı" bilgisi yazılır. Sitenin iç uyarıları (kota, şikâyet, anahtar)
  * burada ne okunur ne yazdırılır; onları site kendi saatlik kontrolüyle yöneticiye e-postalar.
  *
+ * Yoklanan iki adres (ana sayfa, /api/version) veritabanı istemez: uyuyan veritabanı her yoklamada uyanmasın. Veritabanını
+ * sitenin kendi saatlik kontrolü izler.
+ *
  * Sorun üç denemede de sürerse iş kırmızı biter ve GitHub depo sahibine e-posta atar (sitenin ayakta olmasına bağlı değil).
  */
 import { appendFileSync } from "node:fs";
@@ -22,29 +25,26 @@ async function get(url, fetchImpl) {
   }
 }
 
-/** Saf değerlendirme: ana sayfa + /api/health sonucu → sorun listesi (boşsa site açık). */
-export function assess(page, health) {
+/** Saf değerlendirme: ana sayfa + /api/version sonucu → sorun listesi (boşsa site açık). */
+export function assess(page, version) {
   const bad = [];
   if (page.status !== 200) bad.push(`ana sayfa açılmıyor (${page.error ?? `HTTP ${page.status}`})`);
   else if (!page.text.includes("Styleland")) bad.push("ana sayfa beklenen içeriği göstermiyor");
-  if (health.status !== 200) return [...bad, `sağlık ucu yanıt vermiyor (${health.error ?? `HTTP ${health.status}`})`];
-  let body;
+  if (version.status !== 200) return [...bad, `sunucu yanıt vermiyor (${version.error ?? `HTTP ${version.status}`})`];
   try {
-    body = JSON.parse(health.text);
+    if (JSON.parse(version.text)?.v) return bad;
   } catch {
-    return [...bad, "sağlık ucu okunamadı"];
+    // aşağıda bildirilir
   }
-  if (body?.db?.ok !== true) bad.push("veritabanı yanıt vermiyor");
-  if (body?.maintenance?.expired) bad.push("bakım modu süresi geçtiği hâlde açık");
-  return bad;
+  return [...bad, "sunucunun yanıtı okunamadı"];
 }
 
 export async function run({ fetchImpl = fetch, tries = 3, waitMs = 30_000, path = "/", log = console.log } = {}) {
   let bad = [];
   for (let i = 1; i <= tries; i++) {
-    const [page, health] = await Promise.all([get(BASE + path, fetchImpl), get(`${BASE}/api/health`, fetchImpl)]);
-    bad = assess(page, health);
-    log(`${i}. deneme: ${bad.length ? bad.join("; ") : `site açık (ana sayfa ${page.ms} ms, sağlık ${health.ms} ms)`}`);
+    const [page, version] = await Promise.all([get(BASE + path, fetchImpl), get(`${BASE}/api/version`, fetchImpl)]);
+    bad = assess(page, version);
+    log(`${i}. deneme: ${bad.length ? bad.join("; ") : `site açık (ana sayfa ${page.ms} ms, sunucu ${version.ms} ms)`}`);
     if (!bad.length) return [];
     if (i < tries) await new Promise((r) => setTimeout(r, waitMs));
   }
