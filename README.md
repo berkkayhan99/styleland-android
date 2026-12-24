@@ -10,4 +10,4 @@ Actions → "Android sürümü (AAB)" → Run workflow. Her Play yüklemesinde s
 
 ## Site izleme
 
-Actions, "Site izleme": yarım saatte bir canlı siteyi dışarıdan yoklar. Site üç denemede de açılmazsa iş kırmızı biter ve GitHub depo sahibine e-posta atar. Uyarıyı sınamak için Run workflow, "Uyarı denemesi" kutusunu işaretle. Depoda 60 gün hiç değişiklik olmazsa GitHub zamanlanmış işleri durdurur ve önceden haber verir; Actions sayfasından yeniden açılır.
+Actions, "Site izleme": canlı siteyi dışarıdan yoklar. Yarım saatte bire kuruludur, GitHub yoğunken saatlerce gecikebilir; hızlı uyarıyı sitenin kendi saatlik kontrolü verir. Site üç denemede de açılmazsa iş kırmızı biter ve GitHub depo sahibine e-posta atar. Uyarıyı sınamak için Run workflow, "Uyarı denemesi" kutusunu işaretle. Depoda 60 gün hiç değişiklik olmazsa GitHub zamanlanmış işleri durdurur ve önceden haber verir; Actions sayfasından yeniden açılır.

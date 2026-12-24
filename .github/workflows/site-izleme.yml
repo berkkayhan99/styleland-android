@@ -1,7 +1,7 @@
 name: Site izleme
 
 # Uygulamanın açtığı canlı siteyi dışarıdan yoklar. Kapalıysa iş kırmızı biter, GitHub depo sahibine e-posta atar.
-# Gizli değer kullanmaz. Ayrıntı: scripts/site-izle.mjs
+# GitHub zamanlanmış işleri geciktirebilir (saatler); hızlı uyarıyı sitenin kendi saatlik kontrolü verir. Gizli değer kullanmaz. Ayrıntı: scripts/site-izle.mjs
 on:
   schedule:
     - cron: "11,41 * * * *"
