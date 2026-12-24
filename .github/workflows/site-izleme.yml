@@ -1,0 +1,34 @@
+name: Site izleme
+
+# Uygulamanın açtığı canlı siteyi dışarıdan yoklar. Kapalıysa iş kırmızı biter, GitHub depo sahibine e-posta atar.
+# Gizli değer kullanmaz. Ayrıntı: scripts/site-izle.mjs
+on:
+  schedule:
+    - cron: "11,41 * * * *"
+  workflow_dispatch:
+    inputs:
+      deneme:
+        description: "Uyarı denemesi (bilerek kırmızı biter)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-izleme
+  cancel-in-progress: false
+
+jobs:
+  izle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/site-izle.mjs
+          sparse-checkout-cone-mode: false
+      - name: Siteyi yokla
+        run: node scripts/site-izle.mjs
+        env:
+          DENEME: ${{ inputs.deneme }}
