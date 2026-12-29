@@ -76,6 +76,7 @@ public class MainActivity extends BridgeActivity {
         super.onResume();
         current = new WeakReference<>(this);
         visible = true;
+        if (resilient != null) resilient.onAppResumed();
     }
 
     @Override
@@ -100,6 +101,7 @@ public class MainActivity extends BridgeActivity {
         + "if(b!==last){last=b;try{P.setBlocked({blocked:b})}catch(_){}}},{capture:true,passive:true});})();";
 
     private SwipeRefreshLayout refresher;
+    private ResilientWebViewClient resilient;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -115,6 +117,9 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(StyleCallPlugin.class);
         super.onCreate(savedInstanceState);
         current = new WeakReference<>(this);
+        // "Bağlantı yok" ekranı yalnız gerçekten ulaşılamıyorsa (ResilientWebViewClient)
+        resilient = new ResilientWebViewClient(getBridge());
+        getBridge().setWebViewClient(resilient);
         setupPullToRefresh();
         handleShared(getIntent());
     }

@@ -88,6 +88,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- ağ gerçekten var mı (Bağlantı yok ekranı yalnız ağ yokken hemen açılır): ResilientWebViewClient -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Bildirim izni (Android 13+): uygulamada bir kez sorulur (StylePushPlugin) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />

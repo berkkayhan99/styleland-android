@@ -21,7 +21,8 @@ const config: CapacitorConfig = {
   server: {
     url: serverUrl,
     cleartext: insecure,
-    errorPath: "index.html",
+    // errorPath yok: "Bağlantı yok" ekranını (mobile-shell/index.html) Capacitor her hatada (404/500 dahil) açıyordu;
+    // artık ResilientWebViewClient.java yalnız birkaç sessiz yeniden denemeden sonra ya da ağ yokken açar.
     // Keep third-party pages outside the native bridge. API and image requests still work.
     allowNavigation: [],
   },
