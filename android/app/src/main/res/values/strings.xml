@@ -10,4 +10,7 @@
     <string name="shortcut_wardrobe_long">Dolabım</string>
     <string name="shortcut_cart_short">Sepet</string>
     <string name="shortcut_cart_long">Sepetim</string>
+    <!-- AdMob UYGULAMA kimliği (ca-app-pub-…~…, reklam birimi değil). Şimdilik Google'ın TEST kimliği: AdMob hesabı açılınca
+         Styleland Android uygulamasının kimliğiyle değiştirilir. Test kimliğiyle gerçek reklam gelmez, uygulama çalışır. -->
+    <string name="admob_app_id" translatable="false">ca-app-pub-3940256099942544~3347511713</string>
 </resources>

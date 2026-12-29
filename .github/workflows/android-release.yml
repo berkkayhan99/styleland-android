@@ -44,6 +44,13 @@ jobs:
       - name: Capacitor → Android
         run: npx cap sync android
 
+      - name: Reklam kimliği kontrolü
+        run: |
+          # Test kimliğiyle paket çalışır ama gerçek reklam gelmez; sitede gerçek reklam birimleri girildiyse gerçek kimlik şart.
+          if grep -q '3940256099942544' android/app/src/main/res/values/strings.xml; then
+            echo "::warning::AdMob uygulama kimliği hâlâ Google'ın TEST kimliği (android/app/src/main/res/values/strings.xml → admob_app_id)."
+          fi
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

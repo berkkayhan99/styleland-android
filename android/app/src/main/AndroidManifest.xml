@@ -41,6 +41,19 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
 
+        <!-- Uygulama içi reklam (Google AdMob). Uygulama kimliği values/strings.xml → admob_app_id. Reklamın nerede ve ne
+             sıklıkla gösterileceğine site karar verir (styleland deposu: src/lib/ads/config.ts); web'de reklam yok. -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="@string/admob_app_id" />
+        <!-- SDK başlangıcı ve reklam yüklemesi arka plan iş parçacığında: açılış ve kaydırma takılmasın -->
+        <meta-data
+            android:name="com.google.android.gms.ads.flag.OPTIMIZE_INITIALIZATION"
+            android:value="true" />
+        <meta-data
+            android:name="com.google.android.gms.ads.flag.OPTIMIZE_AD_LOADING"
+            android:value="true" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

@@ -1,0 +1,57 @@
+# Styleland Android – derleme denemesi. Ana dal dışındaki her dalda (ve elle) çalışır: native değişiklik (eklenti, manifest,
+# Gradle) Play paketi istenmeden önce derleniyor mu, kontrol eder. Paket üretmez, "aab" dalına dokunmaz.
+name: Android derleme denemesi
+
+on:
+  push:
+    branches-ignore: [main, aab]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-derleme-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  derle:
+    name: Debug APK derle
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Bağımlılıklar
+        run: npm ci --ignore-scripts
+
+      - name: Capacitor → Android
+        run: npx cap sync android
+
+      - name: Eklentiler kabukta
+        run: |
+          cat android/app/src/main/assets/capacitor.plugins.json
+          grep -q '"AdMob"\|admob' android/app/src/main/assets/capacitor.plugins.json || { echo "::error::AdMob eklentisi kabukta yok"; exit 1; }
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon -q
+          ls -lh app/build/outputs/apk/debug/
+
+      - name: Reklam kimliği kontrolü
+        run: |
+          if grep -q '3940256099942544' android/app/src/main/res/values/strings.xml; then
+            echo "::warning::AdMob uygulama kimliği hâlâ Google'ın TEST kimliği (strings.xml → admob_app_id). Play'e göndermeden önce gerçek kimlik girilmeli."
+          fi
