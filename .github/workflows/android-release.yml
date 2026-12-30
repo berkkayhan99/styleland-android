@@ -77,6 +77,8 @@ jobs:
           out="$RUNNER_TEMP/aab"
           mkdir -p "$out"
           cp android/app/build/outputs/bundle/release/app-release.aab "$out/styleland-$VNAME-$VCODE-unsigned.aab"
+          # R8 kod gösterme dosyası: Play Console'da sürüme "kod gösterme dosyası" olarak yüklenir
+          if [[ -f android/app/build/outputs/mapping/release/mapping.txt ]]; then cp android/app/build/outputs/mapping/release/mapping.txt "$out/styleland-$VNAME-$VCODE-mapping.txt"; fi
           cd "$out"
           sha256sum *.aab > SHA256SUMS
           printf 'kaynak=%s\nsurum_kodu=%s\nsurum_adi=%s\n' "$SHA" "$VCODE" "$VNAME" > BUILD-INFO.txt

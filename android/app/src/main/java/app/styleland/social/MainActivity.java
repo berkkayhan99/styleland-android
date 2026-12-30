@@ -115,6 +115,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(PullRefreshPlugin.class);
         // sesli arama: ahize / hoparlör, gelen arama bildirimini kaldırma
         registerPlugin(StyleCallPlugin.class);
+        // "uygulamanı güncelle" uyarısı: yüklü sürüm + Play'de güncelleme var mı
+        registerPlugin(StyleAppPlugin.class);
         super.onCreate(savedInstanceState);
         current = new WeakReference<>(this);
         // "Bağlantı yok" ekranı yalnız gerçekten ulaşılamıyorsa (ResilientWebViewClient)
