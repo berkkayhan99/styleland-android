@@ -1,0 +1,37 @@
+# Geçici: guncelleme-uyarisi dalındaki StyleAppPlugin'in derlendiğini sınar (debug APK, hiçbir yere yüklenmez).
+# Dal main'e alınmadan önce bu dosya silinir.
+name: Güncelleme uyarısı · derleme denemesi
+on:
+  push:
+    branches: [guncelleme-uyarisi]
+permissions:
+  contents: read
+jobs:
+  derle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx cap sync android
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Debug APK derle
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon -q -PSTYLELAND_VERSION_CODE=1 -PSTYLELAND_VERSION_NAME=1.1.1
+          ls -la app/build/outputs/apk/debug/
+      - name: Eklenti pakette mi?
+        run: |
+          unzip -p android/app/build/outputs/apk/debug/app-debug.apk 'classes*.dex' | grep -a -c "StyleAppPlugin"
+          unzip -p android/app/build/outputs/apk/debug/app-debug.apk 'classes*.dex' | grep -a -c "AppUpdateManagerFactory"
+      - name: App Store arama servisi cevabı (iOS sürüm kontrolünün okuduğu alanlar)
+        run: |
+          curl -s "https://itunes.apple.com/lookup?bundleId=app.styleland.social&country=tr" | jq '{resultCount, r: [.results[] | {bundleId, trackId, version, minimumOsVersion, trackViewUrl}]}'
