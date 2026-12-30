@@ -43,6 +43,8 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(StyleShopPlugin.class);
         registerPlugin(PullRefreshPlugin.class);
+        // "uygulamanı güncelle" uyarısı: yüklü sürüm + Play'de güncelleme var mı
+        registerPlugin(StyleAppPlugin.class);
         super.onCreate(savedInstanceState);
         setupPullToRefresh();
         handleShared(getIntent());
