@@ -15,4 +15,6 @@
     <string name="shortcut_wardrobe_long">Dolabım</string>
     <string name="shortcut_cart_short">Sepet</string>
     <string name="shortcut_cart_long">Sepetim</string>
+    <!-- AdMob uygulama kimliği (gizli değildir) -->
+    <string name="admob_app_id" translatable="false">ca-app-pub-6842240927848362~6071579431</string>
 </resources>

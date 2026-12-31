@@ -33,7 +33,7 @@ const config: CapacitorConfig = {
     preferredContentMode: "mobile",
   },
   android: {
-    appendUserAgent: "StylelandAndroid/1.1.1",
+    appendUserAgent: "StylelandAndroid/1.2.0",
     backgroundColor: "#F9F5F0",
     allowMixedContent: insecure,
   },
