@@ -14,6 +14,8 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.google.android.play.core.appupdate.AppUpdateManager;
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory;
+import com.google.android.play.core.review.ReviewManager;
+import com.google.android.play.core.review.ReviewManagerFactory;
 
 /**
  * "Uygulamanı güncelle" uyarısı. Web karşılığı: src/lib/app-update.ts + src/components/app-update-prompt.tsx.
@@ -57,6 +59,25 @@ public class StyleAppPlugin extends Plugin {
                 .addOnFailureListener(e -> call.reject("Play'e sorulamadı"));
         } catch (Exception e) {
             call.reject("Play'e sorulamadı");
+        }
+    }
+
+    /** Google Play'in kendi puan penceresi (ne zaman sorulacağı: src/lib/app-review.ts). Çıkıp çıkmayacağına Play karar verir. */
+    @PluginMethod
+    public void review(PluginCall call) {
+        try {
+            ReviewManager manager = ReviewManagerFactory.create(getContext());
+            manager.requestReviewFlow()
+                .addOnSuccessListener(info -> {
+                    if (getActivity() == null || getActivity().isFinishing()) {
+                        call.reject("Uygulama önde değil");
+                        return;
+                    }
+                    manager.launchReviewFlow(getActivity(), info).addOnCompleteListener(t -> call.resolve());
+                })
+                .addOnFailureListener(e -> call.reject("Puan penceresi açılamadı"));
+        } catch (Exception e) {
+            call.reject("Puan penceresi açılamadı");
         }
     }
 
